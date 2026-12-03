@@ -170,7 +170,7 @@ export class LuaParser {
       return { type: "functionDeclaration", target, value: this.functionBody() };
     }
     if (this.match("return")) {
-      const values = BLOCK_END.has(this.current().value) || this.at(";") ? [] : this.expressionList();
+      const values = this.current().kind === "eof" || BLOCK_END.has(this.current().value) || this.at(";") ? [] : this.expressionList();
       return { type: "return", values };
     }
 
