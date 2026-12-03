@@ -2,7 +2,7 @@ import { lexLua } from "./lexer";
 import type { LuaExpression, LuaStatement } from "./parser";
 import { parseLua } from "./parser";
 
-type Instruction = Array<number | number[]>;
+type Instruction = [number, ...(number | number[])[]];
 type LValue =
   | { kind: "local"; register: number }
   | { kind: "global"; constant: number }
