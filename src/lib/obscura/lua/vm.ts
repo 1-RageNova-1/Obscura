@@ -17,6 +17,7 @@ const OPCODE_NAMES = [
 ] as const;
 
 function decodeLuaString(raw: string): string {
+  if (!raw.startsWith("[") && raw[0] !== "\u0027" && raw[0] !== '"\u0022') return raw;
   if (raw.startsWith("[")) {
     const match = raw.match(/^\[(=*)\[([\s\S]*)\]\1\]$/);
     if (!match) throw new Error("Invalid long string literal.");
@@ -410,7 +411,7 @@ function buildRuntime(code: Instruction[], strings: string[]): string {
       case "NEWTABLE": return "if O==" + id + " then R[X[2]]={}";
       case "UNARY": return "if O==" + id + " then local a,b,q=X[2],X[4],X[3];" + unary + " end";
       case "BINARY": return "if O==" + id + " then local a,b,c,q=X[2],X[4],X[5],X[3];" + binary + " end";
-      case "CALL": return "if O==" + id + " then local p={};for j=1,#X[4] do p[j]=R[X[4][j]] end;R[X[3]]=R[X[2]](U(p))";
+      case "CALL": return "if O==" + id + " then local p={};for j=1,#X[4] do p[j]=R[X[4][j]] end;R[X[3]]=R[X[2]](U(p,1,#X[4]))";
       case "JUMP": return "if O==" + id + " then P=X[2]";
       case "JUMPIF": return "if O==" + id + " then if R[X[2]] then P=X[3] end";
       case "JUMPIFNOT": return "if O==" + id + " then if not R[X[2]] then P=X[3] end";
