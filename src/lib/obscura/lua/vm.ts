@@ -380,16 +380,15 @@ function buildRuntime(code: Instruction[], strings: string[]): string {
   while (new Set(opcodeValues).size !== opcodeValues.length) {
     for (let i = 0; i < opcodeValues.length; i++) opcodeValues[i] = randomInt(31, 997);
   }
-  const opcodes = new Map(OPCODE_NAMES.map((name, index) => [name, opcodeValues[index]]));
   const encoded = strings.map((value) =>
     Array.from(new TextEncoder().encode(value), (byte, index) => (byte + key + (index + 1) * nonce) % 256),
   );
   const serializedCode = code.map((instruction) => {
-    const name = OPCODE_NAMES[instruction[0] - 1];
+    const opcodeId = opcodeValues[instruction[0] - 1];
     const args = instruction.slice(1).map((value) =>
       Array.isArray(value) ? "{" + value.join(",") + "}" : String(value),
     );
-    return "{" + [opcodes.get(name)!, ...args].join(",") + "}";
+    return "{" + [opcodeId, ...args].join(",") + "}";
   }).join(",");
   const serializedStrings = encoded.map((bytes) => "{" + bytes.join(",") + "}").join(",");
   const binary = BINARY_OPERATORS.map((operator, index) =>
