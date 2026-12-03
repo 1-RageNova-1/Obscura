@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
         encryptedConstants: result.constantCount,
         virtualized: result.virtualized,
       },
-      warning: "This VM build supports expressions, calls, local variables, assignments, tables, if/while/repeat/do blocks and break. Function declarations, for loops, varargs and full Luau syntax are not implemented yet. Test output in your target Lua/Luau runtime before deployment.",
+      warning: "All four UI levels currently use the same VM core. This build supports expressions, calls, local variables, assignments, tables, if/while/repeat/do blocks and break. Function declarations, for loops, varargs and full Luau syntax are not implemented yet. Test output in your target Lua/Luau runtime before deployment.",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown processing error.";
