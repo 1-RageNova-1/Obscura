@@ -289,8 +289,12 @@ class LuaVmCompiler {
       const targets = statement.targets.map((target) => this.compileTarget(target));
       const values = statement.values.map((value) => this.compileExpression(value));
       targets.forEach((target, index) => {
-        const value = values[index];
-        if (value !== undefined) this.assign(target, value);
+        let value = values[index];
+        if (value === undefined) {
+          value = this.register();
+          this.emit("LOADNIL", value);
+        }
+        this.assign(target, value);
       });
       return;
     }
