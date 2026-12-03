@@ -15,7 +15,7 @@ const OPCODE_NAMES = [
   "GETTABLE", "SETTABLE", "NEWTABLE", "UNARY", "BINARY", "CALL",
   "JUMP", "JUMPIF", "JUMPIFNOT", "RETURN", "HALT",
 ] as const;
-
+  if (!raw.startsWith("[") && raw[0] !== "\u0027" && raw[0] !== '"') return raw;
 function decodeLuaString(raw: string): string {
   if (!raw.startsWith("[") && raw[0] !== "\u0027" && raw[0] !== '"\u0022') return raw;
   if (raw.startsWith("[")) {
