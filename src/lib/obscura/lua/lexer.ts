@@ -42,6 +42,7 @@ const OPERATORS = [
 
 const isAlpha = (char: string) => /[A-Za-z_]/.test(char);
 const isDigit = (char: string) => char >= "0" && char <= "9";
+const isAlphaNumeric = (char: string) => isAlpha(char) || isDigit(char);
 const isWhitespace = (char: string) =>
   char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\v" || char === "\f";
 
