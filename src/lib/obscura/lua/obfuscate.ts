@@ -164,6 +164,74 @@ function printBlock(body: LuaStatement[]): string {
   return body.map(printStatement).join(";");
 }
 
+
+const STRING_KEY = 137;
+
+function decodePlainString(raw: string): string | null {
+  if (raw.startsWith("[") ) {
+    const match = raw.match(/^\\[(=*)\\[([\\s\\S]*)\\]\\1\\]$/);
+    if (!match) return null;
+    return match[2].replace(/^\\r?\\n/, "");
+  }
+  const quote = raw[0];
+  if ((quote !== '"' && quote !== "'") || raw[raw.length - 1] !== quote) return null;
+  const inner = raw.slice(1, -1);
+  if (inner.includes("\\\\")) return null;
+  return inner;
+}
+
+function encodeString(value: string): LuaExpression {
+  const bytes = Array.from(new TextEncoder().encode(value));
+  const args: LuaExpression[] = bytes.map((byte) => ({
+    type: "binary",
+    operator: "%",
+    left: {
+      type: "binary",
+      operator: "+",
+      left: { type: "number", value: String((byte + STRING_KEY) % 256) },
+      right: { type: "number", value: String(256 - STRING_KEY) },
+    },
+    right: { type: "number", value: "256" },
+  }));
+  return {
+    type: "call",
+    callee: { type: "member", object: { type: "identifier", name: "string" }, name: "char" },
+    arguments: args,
+  };
+}
+
+function protectStrings(body: LuaStatement[]): void {
+  const expression = (node: LuaExpression): LuaExpression => {
+    if (node.type === "string") {
+      const decoded = decodePlainString(node.value);
+      return decoded === null ? node : encodeString(decoded);
+    }
+    if (node.type === "unary") node.argument = expression(node.argument);
+    else if (node.type === "binary") { node.left = expression(node.left); node.right = expression(node.right); }
+    else if (node.type === "index") { node.object = expression(node.object); node.key = expression(node.key); }
+    else if (node.type === "member") node.object = expression(node.object);
+    else if (node.type === "call") { node.callee = expression(node.callee); node.arguments = node.arguments.map(expression); }
+    else if (node.type === "methodCall") { node.object = expression(node.object); node.arguments = node.arguments.map(expression); }
+    else if (node.type === "table") node.fields = node.fields.map((field) => ({ key: field.key ? expression(field.key) : undefined, value: expression(field.value) }));
+    else if (node.type === "function") protectStrings(node.body);
+    return node;
+  };
+  for (const statement of body) {
+    if (statement.type === "local") statement.values = statement.values.map(expression);
+    else if (statement.type === "assignment") { statement.targets = statement.targets.map(expression); statement.values = statement.values.map(expression); }
+    else if (statement.type === "expression") statement.expression = expression(statement.expression);
+    else if (statement.type === "return") statement.values = statement.values.map(expression);
+    else if (statement.type === "localFunction") protectStrings(statement.value.body);
+    else if (statement.type === "functionDeclaration") { statement.target = expression(statement.target); protectStrings(statement.value.body); }
+    else if (statement.type === "if") { statement.branches.forEach((branch) => { branch.condition = expression(branch.condition); protectStrings(branch.body); }); protectStrings(statement.otherwise); }
+    else if (statement.type === "while") { statement.condition = expression(statement.condition); protectStrings(statement.body); }
+    else if (statement.type === "repeat") { protectStrings(statement.body); statement.condition = expression(statement.condition); }
+    else if (statement.type === "do") protectStrings(statement.body);
+    else if (statement.type === "numericFor") { statement.initial = expression(statement.initial); statement.limit = expression(statement.limit); if (statement.step) statement.step = expression(statement.step); protectStrings(statement.body); }
+    else if (statement.type === "genericFor") { statement.values = statement.values.map(expression); protectStrings(statement.body); }
+  }
+}
+
 export type ObscuraLuaResult = { output: string; tokenCount: number; renamedLocals: boolean };
 
 export function obfuscateLua(source: string, rename = true): ObscuraLuaResult {
@@ -177,6 +245,6 @@ export function obfuscateLua(source: string, rename = true): ObscuraLuaResult {
     const first = parsed.errors[0];
     throw new Error(`Lua parser error at ${first.token.line}:${first.token.column}: ${first.message}`);
   }
-  if (rename) renameLocals(parsed.body);
+  protectStrings(parsed.body);\n  if (rename) renameLocals(parsed.body);
   return { output: printBlock(parsed.body), tokenCount: lexical.tokens.length - 1, renamedLocals: rename };
 }
