@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { obfuscateLua } from "@/lib/obscura/lua/obfuscate";
+import { obfuscateLuaVm } from "@/lib/obscura/lua/vm";
 
 const MAX_CODE_SIZE = 500_000;
+const LEVELS = ["Basic", "Standard", "Advanced", "Maximum"];
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,31 +20,30 @@ export async function POST(request: NextRequest) {
     }
 
     if (language !== "Lua" && language !== "Luau") {
-      return NextResponse.json({ error: `The ${language} engine is not connected yet.` }, { status: 501 });
+      return NextResponse.json({ error: "The " + String(language) + " engine is not connected yet." }, { status: 501 });
     }
 
-    if (!["Basic", "Standard", "Advanced"].includes(level)) {
-      return NextResponse.json({ error: "This protection level is not available yet." }, { status: 400 });
+    if (!LEVELS.includes(level)) {
+      return NextResponse.json({ error: "Unknown protection level." }, { status: 400 });
     }
 
-    const result = obfuscateLua(code, level !== "Basic");
+    const result = obfuscateLuaVm(code);
 
     return NextResponse.json({
       output: result.output,
       language,
       level,
-      engine: "Obscura Lua AST v1",
+      engine: "Obscura Bytecode VM",
       stats: {
         tokens: result.tokenCount,
-        renamedLocals: result.renamedLocals,
-        encodedStrings: true,
+        instructions: result.instructionCount,
+        encryptedConstants: result.constantCount,
+        virtualized: result.virtualized,
       },
-      warning: language === "Luau"
-        ? "Luau support is currently limited to the Lua syntax implemented by this parser. Test the output in Roblox Studio before using it."
-        : "This is the first AST obfuscation pass. It renames local variables and encodes simple string literals; it is not yet resistant to a determined reverse engineer.",
+      warning: "This VM build supports expressions, calls, local variables, assignments, tables, if/while/repeat/do blocks and break. Function declarations, for loops, varargs and full Luau syntax are not implemented yet. Test output in your target Lua/Luau runtime before deployment.",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown processing error.";
-    return NextResponse.json({ error: `Obscura could not process this source: ${message}` }, { status: 422 });
+    return NextResponse.json({ error: "Obscura could not process this source: " + message }, { status: 422 });
   }
 }
