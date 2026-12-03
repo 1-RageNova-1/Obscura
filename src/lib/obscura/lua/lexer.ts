@@ -165,7 +165,11 @@ export function lexLua(source: string): LuaLexResult {
         if (current === "\\") {
           advance();
           if (offset >= source.length) break;
-          advance();
+          if (source[offset] === "\r" && source[offset + 1] === "\n") {
+            advance(2);
+          } else {
+            advance();
+          }
           continue;
         }
 
@@ -205,7 +209,7 @@ export function lexLua(source: string): LuaLexResult {
     if (isDigit(char) || (char === "." && isDigit(source[offset + 1] ?? ""))) {
       const rest = source.slice(offset);
       const numberMatch = rest.match(
-        /^(?:0[xX](?:[0-9A-Fa-f]+(?:\.[0-9A-Fa-f]*)?|\.[0-9A-Fa-f]+)(?:[pP][+-]?\d+)?|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)/,
+        /^(?:0[xX](?:[0-9A-Fa-f]+(?:\.[0-9A-Fa-f]*)?|\.[0-9A-Fa-f]+)(?:[pP][+-]?\d+)?|(?:\d+\.(?!\.)\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)/,
       );
 
       if (numberMatch) {
