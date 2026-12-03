@@ -245,6 +245,7 @@ export function obfuscateLua(source: string, rename = true): ObscuraLuaResult {
     const first = parsed.errors[0];
     throw new Error(`Lua parser error at ${first.token.line}:${first.token.column}: ${first.message}`);
   }
-  protectStrings(parsed.body);\n  if (rename) renameLocals(parsed.body);
+  protectStrings(parsed.body);
+  if (rename) renameLocals(parsed.body);
   return { output: printBlock(parsed.body), tokenCount: lexical.tokens.length - 1, renamedLocals: rename };
 }
