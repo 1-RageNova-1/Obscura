@@ -16,10 +16,11 @@ const OPCODE_NAMES = [
   "JUMP", "JUMPIF", "JUMPIFNOT", "RETURN", "HALT",
 ] as const;
 function decodeLuaString(raw: string): string {
-  if (!raw.startsWith("[") && raw[0] !== "'" && raw[0] !== '"') return raw;
-    const match = raw.match(/^\[(=*)\[([\s\S]*)\]\1\]$/);
+  if (!raw.startsWith("[") && raw[0] !== "'" && raw[0] !== '"' ) return raw;
+  if (raw.startsWith("[")) {
+    const match = raw.match(/^\\[(=*)\\[([\\s\\S]*)\\]\\1\\]$/);
     if (!match) throw new Error("Invalid long string literal.");
-    return match[2].replace(/^\r?\n/, "");
+    return match[2].replace(/^\\r?\\n/, "");
   }
   const quote = raw[0];
   if ((quote !== "'" && quote !== '"') || raw[raw.length - 1] !== quote) {
