@@ -169,14 +169,14 @@ const STRING_KEY = 137;
 
 function decodePlainString(raw: string): string | null {
   if (raw.startsWith("[") ) {
-    const match = raw.match(/^\\[(=*)\\[([\\s\\S]*)\\]\\1\\]$/);
+    const match = raw.match(/^\[(=*)\[([\s\S]*)\]\1\]$/);
     if (!match) return null;
-    return match[2].replace(/^\\r?\\n/, "");
+    return match[2].replace(/^\r?\n/, "");
   }
   const quote = raw[0];
   if ((quote !== '"' && quote !== "'") || raw[raw.length - 1] !== quote) return null;
   const inner = raw.slice(1, -1);
-  if (inner.includes("\\\\")) return null;
+  if (inner.includes("\\")) return null;
   return inner;
 }
 
